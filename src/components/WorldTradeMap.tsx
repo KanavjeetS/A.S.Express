@@ -8,16 +8,6 @@ import {
   useTransform,
 } from 'framer-motion';
 import {
-  geoDistance,
-  geoGraticule10,
-  geoInterpolate,
-  geoOrthographic,
-  geoPath,
-} from 'd3-geo';
-import { feature } from 'topojson-client';
-import type { Topology, GeometryCollection } from 'topojson-specification';
-import worldAtlas50m from 'world-atlas/countries-50m.json';
-import {
   ArrowLeftRight,
   ArrowUpRight,
   Crosshair,
@@ -34,40 +24,85 @@ import {
 } from './reactbits';
 import { playSnap, playTick } from '@/src/utils/soundEngine';
 import { observeVisibility } from '@/src/utils/observeVisibility';
-
-type TradeDirection = 'export' | 'import' | 'both';
-
-interface HubCoordinate {
-  lon: number;
-  lat: number;
-}
-
-const INDIA_COORDS: [number, number] = [77.209, 28.6139];
-
-const HUB_COORDS: Record<string, HubCoordinate> = {
-  uae: { lon: 55.2708, lat: 25.2048 },
-  malaysia: { lon: 101.6869, lat: 3.139 },
-  denmark: { lon: 12.5683, lat: 55.6761 },
-  germany: { lon: 8.6821, lat: 50.1109 },
-  'new-zealand': { lon: 174.7633, lat: -36.8485 },
-  australia: { lon: 151.2093, lat: -33.8688 },
-  uk: { lon: -0.1276, lat: 51.5072 },
-  thailand: { lon: 100.5018, lat: 13.7563 },
-  singapore: { lon: 103.8198, lat: 1.3521 },
-  'hong-kong': { lon: 114.1694, lat: 22.3193 },
-  usa: { lon: -74.006, lat: 40.7128 },
-  canada: { lon: -79.3832, lat: 43.6532 },
-};
+import type {
+  GlobeMessage,
+  GlobeRate,
+  GlobeWorkerHud,
+  TradeDirection,
+} from './globe/globeCore';
 
 interface WorldTradeMapProps {
   onSelectDestination?: (destinationId: string) => void;
 }
 
-function getTargetRotationForCorridor(destCoords: [number, number]): [number, number] {
-  const interp = geoInterpolate(INDIA_COORDS, destCoords);
-  const mid = interp(0.36);
-  const clampedLat = Math.max(-36, Math.min(36, mid[1]));
-  return [-mid[0], -clampedLat];
+type HudHandler = (lon: number, lat: number) => void;
+
+/* ----------------------------------------------------------------------------
+ * Globe rendering lives off the main thread (see ./globe/*). The page only
+ * forwards small state messages (scroll progress, pointer, size, visibility)
+ * and writes the HUD readout straight into the DOM.
+ * --------------------------------------------------------------------------*/
+
+interface WorkerEntry {
+  worker: Worker;
+  timer: number;
+  onHud: HudHandler | null;
+}
+
+// One worker per canvas. Keyed by element so a React strict-mode remount
+// re-uses the worker that already owns the transferred canvas.
+const workerEntries = new WeakMap<HTMLCanvasElement, WorkerEntry>();
+
+function supportsGlobeWorker(): boolean {
+  return (
+    typeof Worker !== 'undefined' &&
+    typeof OffscreenCanvas !== 'undefined' &&
+    typeof (HTMLCanvasElement.prototype as { transferControlToOffscreen?: unknown })
+      .transferControlToOffscreen === 'function'
+  );
+}
+
+function createGlobeWorker(canvas: HTMLCanvasElement, reduced: boolean): WorkerEntry {
+  const worker = new Worker(new URL('./globe/globe.worker.ts', import.meta.url), {
+    type: 'module',
+  });
+  const entry: WorkerEntry = { worker, timer: 0, onHud: null };
+  worker.onmessage = (event: MessageEvent<GlobeWorkerHud>) => {
+    const msg = event.data;
+    if (msg?.type === 'hud') entry.onHud?.(msg.lon, msg.lat);
+  };
+  const offscreen = canvas.transferControlToOffscreen();
+  worker.postMessage({ type: 'init', canvas: offscreen, reduced }, [offscreen]);
+  return entry;
+}
+
+function formatHud(lon: number, lat: number): string {
+  const latText = lat >= 0 ? `${lat}°N` : `${Math.abs(lat)}°S`;
+  const lonText = lon >= 0 ? `${lon}°E` : `${Math.abs(lon)}°W`;
+  return `CENTER ${latText} ${lonText}`;
+}
+
+/**
+ * Keeps the latest state of each message kind, so a renderer that attaches
+ * later (worker start-up, or the main-thread fallback import) gets it.
+ */
+class GlobeLink {
+  private sink: ((msg: GlobeMessage) => void) | null = null;
+  private latest = new Map<GlobeMessage['type'], GlobeMessage>();
+
+  attach(sink: (msg: GlobeMessage) => void): void {
+    this.sink = sink;
+    this.latest.forEach((msg) => sink(msg));
+  }
+
+  detach(): void {
+    this.sink = null;
+  }
+
+  post(msg: GlobeMessage): void {
+    if (msg.type !== 'pointer') this.latest.set(msg.type, msg);
+    this.sink?.(msg);
+  }
 }
 
 export default function WorldTradeMap({
@@ -76,46 +111,24 @@ export default function WorldTradeMap({
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hudRef = useRef<HTMLSpanElement | null>(null);
+  const draggingRef = useRef<boolean>(false);
+  const [link] = useState(() => new GlobeLink());
 
   const [direction, setDirection] = useState<TradeDirection>('both');
   const [activeRegion, setActiveRegion] = useState<RegionFilter>('All');
   const [selectedCorridorId, setSelectedCorridorId] = useState<string>('uae');
-  const [hudCoords, setHudCoords] = useState<{ lon: number; lat: number }>({
-    lon: 68.4,
-    lat: 26.8,
-  });
 
   // Track section scroll entry for gentle camera swing + scale
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start 0.92', 'center 0.5'],
   });
-  const scrollRotationOffsetRef = useRef<number>(18);
   const globeScale = useTransform(scrollYProgress, [0, 1], [0.94, 1]);
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    scrollRotationOffsetRef.current = (1 - Math.min(1, Math.max(0, latest))) * 22;
+    link.post({ type: 'scroll', value: latest });
   });
-
-  // Decode high-resolution 50m world countries once
-  const geoData = useMemo(() => {
-    const topology = worldAtlas50m as unknown as Topology<{
-      countries: GeometryCollection<{ name?: string }>;
-      land: GeometryCollection;
-    }>;
-    const countries = feature(topology, topology.objects.countries);
-    const graticule = geoGraticule10();
-    const indiaFeature =
-      countries.features.find(
-        (f) => String(f.id) === '356' || f.properties?.name === 'India',
-      ) ?? null;
-
-    return {
-      countries,
-      indiaFeature,
-      graticule,
-    };
-  }, []);
 
   const visibleRates = useMemo(() => {
     if (activeRegion === 'All') return INTERNATIONAL_RATES;
@@ -129,431 +142,117 @@ export default function WorldTradeMap({
     );
   }, [selectedCorridorId]);
 
-  // Target rotation state & pointer drag state
-  const targetRotRef = useRef<[number, number]>(
-    getTargetRotationForCorridor([HUB_COORDS.uae.lon, HUB_COORDS.uae.lat]),
+  const globeRates = useMemo<GlobeRate[]>(
+    () =>
+      visibleRates.map((r) => ({
+        id: r.id,
+        isoCode: r.isoCode,
+        hubCity: r.hubCity,
+      })),
+    [visibleRates],
   );
-  const currentRotRef = useRef<[number, number]>([-50, -18]);
-  const isDraggingRef = useRef<boolean>(false);
-  const dragStartRef = useRef<{ x: number; y: number; rot: [number, number] }>({
-    x: 0,
-    y: 0,
-    rot: [-68, -26],
-  });
-  const manualOverrideRef = useRef<boolean>(false);
 
-  // Sync target camera rotation whenever selected corridor changes
+  // Push direction / selected corridor / visible lanes to the renderer.
   useEffect(() => {
-    const coord = HUB_COORDS[activeRate.id];
-    if (!coord) return;
-    manualOverrideRef.current = false;
-    targetRotRef.current = getTargetRotationForCorridor([coord.lon, coord.lat]);
-  }, [activeRate.id]);
+    link.post({
+      type: 'config',
+      direction,
+      activeId: activeRate.id,
+      rates: globeRates,
+    });
+  }, [link, direction, activeRate.id, globeRates]);
 
-  // 60fps High-DPI Canvas 3D Orthographic Globe Renderer
+  // Mount the globe: worker + OffscreenCanvas when supported, otherwise the
+  // same renderer on the main thread. Size and visibility are kept in sync.
   useEffect(() => {
     const wrap = canvasWrapRef.current;
     const canvas = canvasRef.current;
     if (!wrap || !canvas) return;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
 
-    let width = wrap.clientWidth;
-    let height = wrap.clientHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    const resize = () => {
-      width = wrap.clientWidth;
-      height = wrap.clientHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
+    const onHud: HudHandler = (lon, lat) => {
+      if (hudRef.current) hudRef.current.textContent = formatHud(lon, lat);
     };
 
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(wrap);
+    let cancelled = false;
+    let teardown: () => void = () => {};
 
-    let rafId = 0;
-    let visible = true;
-    const startTime = performance.now();
-    let lastHudUpdate = 0;
+    const sendSize = () => {
+      link.post({
+        type: 'size',
+        width: wrap.clientWidth,
+        height: wrap.clientHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+      });
+    };
 
-    const renderFrame = (now: number) => {
-      const elapsed = reducedMotion ? 1.5 : (now - startTime) / 1000;
+    let entry = workerEntries.get(canvas);
+    if (entry) {
+      // Re-mount (e.g. React strict mode): reuse the worker that owns the canvas.
+      window.clearTimeout(entry.timer);
+    } else if (supportsGlobeWorker()) {
+      entry = createGlobeWorker(canvas, reducedMotion);
+      workerEntries.set(canvas, entry);
+    }
 
-      // Interpolate smooth sphere rotation
-      const scrollSwing = manualOverrideRef.current
-        ? 0
-        : scrollRotationOffsetRef.current;
-      const desiredLon = targetRotRef.current[0] - scrollSwing;
-      const desiredLat = targetRotRef.current[1];
-
-      if (!isDraggingRef.current && !manualOverrideRef.current) {
-        if (reducedMotion) {
-          currentRotRef.current[0] = desiredLon;
-          currentRotRef.current[1] = desiredLat;
-        } else {
-          // Shortest angular lerp for longitude
-          let dLon = desiredLon - currentRotRef.current[0];
-          while (dLon > 180) dLon -= 360;
-          while (dLon < -180) dLon += 360;
-          currentRotRef.current[0] += dLon * 0.075;
-          currentRotRef.current[1] += (desiredLat - currentRotRef.current[1]) * 0.075;
-        }
-      }
-
-      if (now - lastHudUpdate > 120) {
-        lastHudUpdate = now;
-        setHudCoords({
-          lon: Number((-currentRotRef.current[0]).toFixed(1)),
-          lat: Number((-currentRotRef.current[1]).toFixed(1)),
-        });
-      }
-
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, width, height);
-
-      const cx = width / 2;
-      const cy = height / 2;
-      const radius = Math.max(120, Math.min(width, height) * 0.43);
-
-      const projection = geoOrthographic()
-        .scale(radius)
-        .translate([cx, cy])
-        .clipAngle(90)
-        .rotate([currentRotRef.current[0], currentRotRef.current[1], 0]);
-
-      const pathGen = geoPath(projection, ctx);
-
-      // 1. Atmospheric Outer Rim Halo (Fresnel scatter)
-      const atmoGrad = ctx.createRadialGradient(
-        cx,
-        cy,
-        radius * 0.88,
-        cx,
-        cy,
-        radius * 1.24,
-      );
-      atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
-      atmoGrad.addColorStop(0.45, 'rgba(255, 79, 0, 0.05)');
-      atmoGrad.addColorStop(1, 'rgba(6, 7, 10, 0)');
-      ctx.fillStyle = atmoGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.24, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 2. 3D Ocean Sphere Body Shading
-      const sphereGrad = ctx.createRadialGradient(
-        cx - radius * 0.22,
-        cy - radius * 0.25,
-        radius * 0.08,
-        cx,
-        cy,
-        radius,
-      );
-      sphereGrad.addColorStop(0, '#0E1B2F');
-      sphereGrad.addColorStop(0.65, '#070D19');
-      sphereGrad.addColorStop(1, '#020408');
-
-      ctx.fillStyle = sphereGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 3. Subtle Engineering Graticule
-      ctx.beginPath();
-      pathGen(geoData.graticule);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
-      ctx.lineWidth = 0.6;
-      ctx.stroke();
-
-      // 4. High-Res 50m Landmasses
-      ctx.beginPath();
-      pathGen(geoData.countries);
-      ctx.fillStyle = '#151B26';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 0.65;
-      ctx.stroke();
-
-      // 5. Highlighted India Origin Territory
-      if (geoData.indiaFeature) {
-        ctx.beginPath();
-        pathGen(geoData.indiaFeature);
-        ctx.fillStyle = 'rgba(255, 79, 0, 0.38)';
-        ctx.fill();
-        ctx.strokeStyle = '#FF6B2B';
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-      }
-
-      // Sphere atmospheric edge rim
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      const viewCenter: [number, number] = [
-        -currentRotRef.current[0],
-        -currentRotRef.current[1],
-      ];
-
-      // 6. 3D Lofted Great-Circle Trade Arcs + Animated Cargo Streams
-      const showExport = direction === 'export' || direction === 'both';
-      const showImport = direction === 'import' || direction === 'both';
-
-      visibleRates.forEach((rate, index) => {
-        const coord = HUB_COORDS[rate.id];
-        if (!coord) return;
-        const dest: [number, number] = [coord.lon, coord.lat];
-        const isSelected = rate.id === activeRate.id;
-
-        const interp = geoInterpolate(INDIA_COORDS, dest);
-        const totalDistRad = geoDistance(INDIA_COORDS, dest);
-        const peakLift = radius * (0.06 + Math.min(0.24, totalDistRad * 0.095));
-
-        const samples = 44;
-        const points: Array<{ x: number; y: number; visible: boolean }> = [];
-
-        for (let s = 0; s <= samples; s++) {
-          const t = s / samples;
-          const geoPt = interp(t);
-          const ang = geoDistance(viewCenter, geoPt);
-          const visible = ang < Math.PI * 0.54;
-          const proj = projection(geoPt);
-
-          if (proj) {
-            const dx = proj[0] - cx;
-            const dy = proj[1] - cy;
-            const rLen = Math.hypot(dx, dy) || 1;
-            const lift = Math.sin(t * Math.PI) * peakLift;
-            points.push({
-              x: proj[0] + (dx / rLen) * lift,
-              y: proj[1] + (dy / rLen) * lift,
-              visible,
-            });
-          } else {
-            points.push({ x: 0, y: 0, visible: false });
-          }
-        }
-
-        // Draw segmented great-circle arc
-        ctx.beginPath();
-        let penDown = false;
-        for (let s = 0; s < points.length; s++) {
-          const pt = points[s];
-          if (!pt.visible) {
-            penDown = false;
-            continue;
-          }
-          if (!penDown) {
-            ctx.moveTo(pt.x, pt.y);
-            penDown = true;
-          } else {
-            ctx.lineTo(pt.x, pt.y);
-          }
-        }
-
-        if (isSelected) {
-          ctx.strokeStyle = showExport
-            ? 'rgba(255, 102, 36, 0.92)'
-            : 'rgba(56, 189, 248, 0.92)';
-          ctx.lineWidth = 2.1;
-        } else {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-          ctx.lineWidth = 0.85;
-        }
-        ctx.stroke();
-
-        // Draw glowing comet particle pulses along visible arc
-        const drawPulse = (progressT: number, color: string, rgb: string) => {
-          const fIdx = progressT * samples;
-          const i0 = Math.min(samples - 1, Math.max(0, Math.floor(fIdx)));
-          const frac = fIdx - i0;
-          const p0 = points[i0];
-          const p1 = points[i0 + 1];
-          if (!p0?.visible || !p1?.visible) return;
-
-          const px = p0.x + (p1.x - p0.x) * frac;
-          const py = p0.y + (p1.y - p0.y) * frac;
-
-          // Comet halo
-          const glow = ctx.createRadialGradient(px, py, 0, px, py, isSelected ? 11 : 6);
-          glow.addColorStop(0, `rgba(${rgb}, 0.95)`);
-          glow.addColorStop(0.5, `rgba(${rgb}, 0.25)`);
-          glow.addColorStop(1, `rgba(${rgb}, 0)`);
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(px, py, isSelected ? 11 : 6, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Sharp core dot
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.arc(px, py, isSelected ? 2.6 : 1.7, 0, Math.PI * 2);
-          ctx.fill();
+    if (entry) {
+      const current = entry;
+      current.onHud = onHud;
+      link.attach((msg) => current.worker.postMessage(msg));
+      teardown = () => {
+        link.detach();
+        current.onHud = null;
+        current.timer = window.setTimeout(() => {
+          current.worker.terminate();
+          workerEntries.delete(canvas);
+        }, 0);
+      };
+    } else {
+      // Fallback for browsers without OffscreenCanvas: same renderer, main thread.
+      import('./globe/globeRenderer').then(({ GlobeRenderer }) => {
+        if (cancelled) return;
+        const renderer = new GlobeRenderer({ canvas, reducedMotion, onHud });
+        link.attach((msg) => renderer.handle(msg));
+        teardown = () => {
+          link.detach();
+          renderer.destroy();
         };
-
-        if (showExport) {
-          const tOut = (elapsed * 0.34 + index * 0.17) % 1;
-          drawPulse(tOut, '#FFB088', '255, 79, 0');
-        }
-        if (showImport) {
-          const tIn = 1 - ((elapsed * 0.29 + index * 0.23 + 0.5) % 1);
-          drawPulse(tIn, '#BAE6FD', '56, 189, 248');
-        }
       });
+    }
 
-      // 7. Expanding Radar Rings + Node Markers for Visible Front Hemisphere
-      visibleRates.forEach((rate) => {
-        const coord = HUB_COORDS[rate.id];
-        if (!coord) return;
-        const ptCoords: [number, number] = [coord.lon, coord.lat];
-        if (geoDistance(viewCenter, ptCoords) > Math.PI * 0.49) return;
-        const proj = projection(ptCoords);
-        if (!proj) return;
-
-        const isSelected = rate.id === activeRate.id;
-
-        if (isSelected) {
-          // Animated radar ripple ring on active destination
-          const pulse = (elapsed * 0.85) % 1;
-          ctx.beginPath();
-          ctx.arc(proj[0], proj[1], 5 + pulse * 18, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(255, 79, 0, ${(1 - pulse) * 0.75})`;
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-
-          // Diamond crosshair reticle
-          ctx.fillStyle = '#FF4F00';
-          ctx.beginPath();
-          ctx.arc(proj[0], proj[1], 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-
-          // Crisp architectural callout tag
-          const label = `${rate.isoCode} · ${rate.hubCity.toUpperCase()}`;
-          ctx.font = '600 10px var(--font-mono), monospace';
-          const textW = ctx.measureText(label).width + 14;
-          const boxX = proj[0] + 10;
-          const boxY = proj[1] - 20;
-
-          ctx.fillStyle = 'rgba(6, 7, 10, 0.9)';
-          ctx.fillRect(boxX, boxY, textW, 18);
-          ctx.strokeStyle = 'rgba(255, 79, 0, 0.85)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(boxX, boxY, textW, 18);
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(label, boxX + 7, boxY + 12.5);
-        } else {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-          ctx.beginPath();
-          ctx.arc(proj[0], proj[1], 2.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.font = '500 9.5px var(--font-mono), monospace';
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-          ctx.fillText(rate.isoCode, proj[0] + 6, proj[1] + 3);
-        }
-      });
-
-      // 8. India Primary Origin Beacon (DEL)
-      if (geoDistance(viewCenter, INDIA_COORDS) < Math.PI * 0.5) {
-        const indiaProj = projection(INDIA_COORDS);
-        if (indiaProj) {
-          const p1 = (elapsed * 0.65) % 1;
-          ctx.beginPath();
-          ctx.arc(indiaProj[0], indiaProj[1], 6 + p1 * 26, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(255, 79, 0, ${(1 - p1) * 0.7})`;
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-
-          ctx.fillStyle = '#FF4F00';
-          ctx.beginPath();
-          ctx.arc(indiaProj[0], indiaProj[1], 5.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-
-          ctx.font = '700 10px var(--font-mono), monospace';
-          const tag = 'DEL · INDIA HUB';
-          const tw = ctx.measureText(tag).width + 14;
-          const bx = indiaProj[0] - tw / 2;
-          const by = indiaProj[1] + 11;
-          ctx.fillStyle = 'rgba(6, 7, 10, 0.92)';
-          ctx.fillRect(bx, by, tw, 18);
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(bx, by, tw, 18);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(tag, bx + 7, by + 12.5);
-        }
-      }
-
-      ctx.restore();
-      // Keep animating only while the globe is on screen.
-      rafId =
-        !reducedMotion && visible
-          ? window.requestAnimationFrame(renderFrame)
-          : 0;
-    };
-
-    const startLoop = () => {
-      if (rafId === 0 && !reducedMotion) {
-        rafId = window.requestAnimationFrame(renderFrame);
-      }
-    };
-
-    const stopVisibility = observeVisibility(wrap, (isVisible) => {
-      visible = isVisible;
-      if (isVisible) startLoop();
+    sendSize();
+    const ro = new ResizeObserver(() => sendSize());
+    ro.observe(wrap);
+    const stopVisibility = observeVisibility(wrap, (visible) => {
+      link.post({ type: 'visible', visible });
     });
 
-    rafId = window.requestAnimationFrame(renderFrame);
-
     return () => {
-      stopVisibility();
-      window.cancelAnimationFrame(rafId);
+      cancelled = true;
       ro.disconnect();
+      stopVisibility();
+      teardown();
     };
-  }, [geoData, visibleRates, activeRate.id, direction]);
+  }, [link]);
 
-  // Interactive Pointer Drag Rotation on Globe
+  // Interactive pointer drag rotation (the renderer owns the rotation state).
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    isDraggingRef.current = true;
-    manualOverrideRef.current = true;
-    dragStartRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      rot: [...currentRotRef.current] as [number, number],
-    };
+    draggingRef.current = true;
+    link.post({ type: 'pointer', phase: 'down', x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!isDraggingRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
-    currentRotRef.current = [
-      dragStartRef.current.rot[0] + dx * 0.35,
-      Math.max(-65, Math.min(65, dragStartRef.current.rot[1] - dy * 0.35)),
-    ];
+    if (!draggingRef.current) return;
+    link.post({ type: 'pointer', phase: 'move', x: e.clientX, y: e.clientY });
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    isDraggingRef.current = false;
+    draggingRef.current = false;
+    link.post({ type: 'pointer', phase: 'up', x: e.clientX, y: e.clientY });
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -638,10 +337,7 @@ export default function WorldTradeMap({
                 <Crosshair className="w-3 h-3 text-[#FF4F00]" aria-hidden="true" />
                 <span>50M TOPOGRAPHIC · ORTHOGRAPHIC 3D</span>
               </span>
-              <span>
-                CENTER {hudCoords.lat >= 0 ? `${hudCoords.lat}°N` : `${Math.abs(hudCoords.lat)}°S`}{' '}
-                {hudCoords.lon >= 0 ? `${hudCoords.lon}°E` : `${Math.abs(hudCoords.lon)}°W`}
-              </span>
+              <span ref={hudRef}>CENTER 26.8°N 68.4°E</span>
             </div>
 
             {/* Interactive Canvas */}
