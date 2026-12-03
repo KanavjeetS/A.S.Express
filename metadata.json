@@ -1,0 +1,6 @@
+{
+  "name": "AS Express",
+  "description": "Fast, reliable global courier and logistics solutions from New Delhi since 2008. Domestic, air express, ocean freight, and e-commerce fulfillment across 12+ international corridors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
