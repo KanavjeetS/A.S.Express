@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildContactWhatsAppUrl,
   calculateQuote,
-  computeTelemetryState,
-  evaluateWhooshTrigger,
   filterRatesByRegion,
-  getNextSlideIndex,
   lookupShipment,
   roundToHalfKg,
   validateContactForm,
@@ -110,48 +107,6 @@ test('filterRatesByRegion partitions all 12 international lanes accurately', () 
   assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'Asia-Pacific').length, 6);
   assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'North America').length, 2);
   assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'Middle East').length, 1);
-});
-
-test('computeTelemetryState clamps speed 00-42 km/h and updates active leg', () => {
-  const top = computeTelemetryState(0, 2000, 0);
-  assert.equal(top.speedDisplay, '00 km/h');
-  assert.equal(top.activeLeg, 'DEL HUB');
-
-  const road = computeTelemetryState(500, 2000, 1200);
-  assert.equal(road.activeLeg, 'ROAD');
-  assert.ok(road.speedKmh > 0 && road.speedKmh <= 42);
-
-  const maxSpeed = computeTelemetryState(1800, 2000, 9000);
-  assert.equal(maxSpeed.speedDisplay, '42 km/h');
-  assert.equal(maxSpeed.activeLeg, 'AIR');
-
-  const landmarkRoad = computeTelemetryState(1200, 2000, 300, 'ROAD');
-  assert.equal(landmarkRoad.activeLeg, 'ROAD');
-});
-
-test('evaluateWhooshTrigger fires once at 50% crossing and resets below 20%', () => {
-  assert.deepEqual(evaluateWhooshTrigger(0.3, false), {
-    shouldPlay: false,
-    nextTriggered: false,
-  });
-  assert.deepEqual(evaluateWhooshTrigger(0.52, false), {
-    shouldPlay: true,
-    nextTriggered: true,
-  });
-  assert.deepEqual(evaluateWhooshTrigger(0.75, true), {
-    shouldPlay: false,
-    nextTriggered: true,
-  });
-  assert.deepEqual(evaluateWhooshTrigger(0.15, true), {
-    shouldPlay: false,
-    nextTriggered: false,
-  });
-});
-
-test('getNextSlideIndex wraps cleanly in both directions', () => {
-  assert.equal(getNextSlideIndex(0, 1, 3), 1);
-  assert.equal(getNextSlideIndex(2, 1, 3), 0);
-  assert.equal(getNextSlideIndex(0, -1, 3), 2);
 });
 
 test('validateContactForm rejects missing required inputs and bad AWB without silent bypass', () => {

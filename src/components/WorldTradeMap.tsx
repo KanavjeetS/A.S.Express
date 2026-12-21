@@ -15,7 +15,11 @@ import {
   PlaneTakeoff,
 } from 'lucide-react';
 import { INTERNATIONAL_RATES, type InternationalRate } from '@/src/data/rates';
-import { REGION_FILTERS, type RegionFilter } from '@/src/utils/logisticsLogic';
+import {
+  REGION_FILTERS,
+  filterRatesByRegion,
+  type RegionFilter,
+} from '@/src/utils/logisticsLogic';
 import {
   BlurText,
   CountUp,
@@ -130,10 +134,10 @@ export default function WorldTradeMap({
     link.post({ type: 'scroll', value: latest });
   });
 
-  const visibleRates = useMemo(() => {
-    if (activeRegion === 'All') return INTERNATIONAL_RATES;
-    return INTERNATIONAL_RATES.filter((r) => r.region === activeRegion);
-  }, [activeRegion]);
+  const visibleRates = useMemo(
+    () => filterRatesByRegion(INTERNATIONAL_RATES, activeRegion),
+    [activeRegion],
+  );
 
   const activeRate = useMemo(() => {
     return (

@@ -5,15 +5,6 @@ import {
   type InternationalRate,
 } from '../data/rates';
 
-export type TelemetryLeg = 'DEL HUB' | 'ROAD' | 'SEA' | 'AIR';
-
-export interface TelemetryState {
-  speedKmh: number;
-  speedDisplay: string;
-  activeLeg: TelemetryLeg;
-  progressPercent: number;
-}
-
 export interface ShipmentMilestone {
   id: string;
   step: number;
@@ -328,62 +319,6 @@ export function calculateQuote(input: QuoteInput): QuoteCalculation {
     whatsappUrl: buildWhatsAppUrl(whatsappMessage),
     whatsappMessage,
   };
-}
-
-export function computeTelemetryState(
-  scrollY: number,
-  maxScroll: number,
-  velocityPxPerSec: number,
-  legOverride?: TelemetryLeg,
-): TelemetryState {
-  const safeMax = Math.max(1, maxScroll);
-  const ratio = Math.min(1, Math.max(0, scrollY / safeMax));
-  const progressPercent = Math.round(ratio * 100);
-
-  // Map scroll velocity smoothly into 0..42 km/h telemetry gauge
-  const rawSpeed = Math.round(Math.min(42, Math.abs(velocityPxPerSec) / 55));
-  const speedKmh = Math.max(0, Math.min(42, rawSpeed));
-  const speedDisplay = `${String(speedKmh).padStart(2, '0')} km/h`;
-
-  let activeLeg: TelemetryLeg = legOverride ?? 'DEL HUB';
-  if (!legOverride) {
-    if (ratio >= 0.78) {
-      activeLeg = 'AIR';
-    } else if (ratio >= 0.5) {
-      activeLeg = 'SEA';
-    } else if (ratio >= 0.12) {
-      activeLeg = 'ROAD';
-    }
-  }
-
-  return {
-    speedKmh,
-    speedDisplay,
-    activeLeg,
-    progressPercent,
-  };
-}
-
-export function evaluateWhooshTrigger(
-  progress: number,
-  alreadyTriggered: boolean,
-): { shouldPlay: boolean; nextTriggered: boolean } {
-  if (progress >= 0.5 && !alreadyTriggered) {
-    return { shouldPlay: true, nextTriggered: true };
-  }
-  if (progress < 0.2 && alreadyTriggered) {
-    return { shouldPlay: false, nextTriggered: false };
-  }
-  return { shouldPlay: false, nextTriggered: alreadyTriggered };
-}
-
-export function getNextSlideIndex(
-  currentIndex: number,
-  delta: number,
-  total: number,
-): number {
-  if (total <= 0) return 0;
-  return ((currentIndex + delta) % total + total) % total;
 }
 
 export type InquiryType =
