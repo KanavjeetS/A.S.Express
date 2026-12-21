@@ -69,6 +69,22 @@ a browser. Components only hold UI state.
 - **Static output.** The page is prerendered; fonts are self-hosted by
   `next/font`.
 
+## Security and accessibility
+
+- Security headers on every route (`next.config.ts`): nosniff, `DENY`
+  framing, strict referrer policy, a Permissions-Policy that disables
+  camera/microphone/geolocation/payment/USB, HSTS and COOP. `X-Powered-By`
+  is off.
+- A same-origin Content Security Policy ships as **Report-Only** first; switch
+  `CSP_HEADER_NAME` to `Content-Security-Policy` once a preview deployment's
+  console shows no violations.
+- No secrets or API keys exist in the client or the repo; all inputs are
+  validated in `logisticsLogic.ts` and the hand-off is a client-built `wa.me`
+  link (there is no API route to rate-limit).
+- Forms have associated labels, `aria-invalid` + `aria-describedby` error
+  wiring, autocomplete hints and focus on the first invalid field; the quote
+  modal and tracking drawer trap focus and restore it on close.
+
 ## Running it
 
 Requires Node 22 (see `.nvmrc`) and npm.
