@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useRef, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Calculator, Scale, X } from 'lucide-react';
 import { INTERNATIONAL_RATES } from '@/src/data/rates';
 import { calculateQuote } from '@/src/utils/logisticsLogic';
 import { playSnap, playTick } from '@/src/utils/soundEngine';
+import { useDialogFocus } from '@/src/utils/useDialogFocus';
 
 interface QuoteModalProps {
   open: boolean;
@@ -18,6 +19,9 @@ export default function QuoteModal({
   initialServiceLabel,
   onClose,
 }: QuoteModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, dialogRef);
+
   const [destinationId, setDestinationId] = useState<string>('uae');
   const [weightKg, setWeightKg] = useState<number>(5);
   const [lengthCm, setLengthCm] = useState<string>('');
@@ -54,6 +58,7 @@ export default function QuoteModal({
       {open && (
         <div
           className="fixed inset-0 z-[75] flex items-center justify-center p-4"
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="quote-modal-title"
@@ -192,6 +197,7 @@ export default function QuoteModal({
                     max={50}
                     step={0.5}
                     value={weightKg}
+                    aria-valuetext={`${weightKg.toFixed(1)} kg`}
                     onChange={(e) => {
                       playTick();
                       setWeightKg(Number(e.target.value));
@@ -221,6 +227,7 @@ export default function QuoteModal({
                       <input
                         id="dim-l"
                         type="number"
+                        inputMode="decimal"
                         min={0}
                         placeholder="L"
                         value={lengthCm}
@@ -235,6 +242,7 @@ export default function QuoteModal({
                       <input
                         id="dim-w"
                         type="number"
+                        inputMode="decimal"
                         min={0}
                         placeholder="W"
                         value={widthCm}
@@ -249,6 +257,7 @@ export default function QuoteModal({
                       <input
                         id="dim-h"
                         type="number"
+                        inputMode="decimal"
                         min={0}
                         placeholder="H"
                         value={heightCm}

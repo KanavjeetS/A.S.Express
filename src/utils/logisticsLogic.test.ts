@@ -1,6 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
+  CONTACT_LIMITS,
   buildContactWhatsAppUrl,
   calculateQuote,
   filterRatesByRegion,
@@ -196,4 +197,67 @@ test('buildWhatsAppUrl returns the bare chat link for blank messages', () => {
     buildWhatsAppUrl(' hi & bye '),
     `https://wa.me/${COMPANY.whatsappNumber}?text=hi%20%26%20bye`,
   );
+});
+
+test('calculateQuote treats non-finite or negative inputs as not given (regression)', () => {
+  // Before the fix a typed "1e400" dimension became Infinity and the quote
+  // read "₹Infinity"; a NaN weight produced "₹NaN".
+  const huge = calculateQuote({
+    destinationId: 'uae',
+    actualWeightKg: 3,
+    lengthCm: Number.POSITIVE_INFINITY,
+    widthCm: 40,
+    heightCm: 40,
+  });
+  assert.equal(huge.billedBasis, 'actual');
+  assert.equal(huge.volumetricWeightKg, 0);
+  assert.ok(Number.isFinite(huge.estimatedTotalInr));
+
+  const nan = calculateQuote({
+    destinationId: 'uae',
+    actualWeightKg: Number.NaN,
+  });
+  assert.equal(nan.chargeableWeightKg, 0.5);
+  assert.ok(Number.isFinite(nan.estimatedTotalInr));
+
+  const negative = calculateQuote({
+    destinationId: 'uae',
+    actualWeightKg: 2,
+    lengthCm: -50,
+    widthCm: 50,
+    heightCm: 50,
+  });
+  assert.equal(negative.volumetricWeightKg, 0);
+});
+
+test('validateContactForm enforces upper length limits', () => {
+  const base = {
+    name: 'Rahul Mehta',
+    email: 'rahul@example.com',
+    phone: '+91 98111 22334',
+    inquiryType: 'Get a Quote' as const,
+    awbNumber: '',
+    message: 'Ten-plus characters of shipment detail.',
+  };
+  assert.equal(validateContactForm(base).valid, true);
+
+  const tooLong = validateContactForm({
+    ...base,
+    name: 'x'.repeat(CONTACT_LIMITS.name + 1),
+    email: `${'a'.repeat(CONTACT_LIMITS.email)}@example.com`,
+    phone: `+91 98111 22334 ${' '.repeat(CONTACT_LIMITS.phone)}x`,
+    message: 'y'.repeat(CONTACT_LIMITS.message + 1),
+  });
+  assert.equal(tooLong.valid, false);
+  assert.ok(tooLong.errors.name);
+  assert.ok(tooLong.errors.email);
+  assert.ok(tooLong.errors.message);
+  assert.ok(tooLong.errors.phone);
+
+  const atLimit = validateContactForm({
+    ...base,
+    name: 'x'.repeat(CONTACT_LIMITS.name),
+    message: 'y'.repeat(CONTACT_LIMITS.message),
+  });
+  assert.equal(atLimit.valid, true);
 });

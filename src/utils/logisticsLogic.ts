@@ -272,6 +272,11 @@ export function lookupShipment(rawInput: string): AwbLookupResult {
   };
 }
 
+/** Non-numeric, negative or infinite input counts as "not given" (0). */
+function finiteNonNegative(value: number | undefined): number {
+  return Number.isFinite(value) ? Math.max(0, value as number) : 0;
+}
+
 export function roundToHalfKg(kg: number): number {
   const safe = Math.max(0.5, kg);
   return Math.ceil(safe * 2) / 2;
@@ -285,11 +290,13 @@ export function calculateQuote(input: QuoteInput): QuoteCalculation {
   const shipmentMode: ShipmentMode =
     input.shipmentMode ?? 'Personal / Student Parcel';
 
-  const actualWeightKg = Number(Math.max(0.5, input.actualWeightKg).toFixed(2));
+  const actualWeightKg = Number(
+    Math.max(0.5, finiteNonNegative(input.actualWeightKg)).toFixed(2),
+  );
 
-  const l = Math.max(0, input.lengthCm ?? 0);
-  const w = Math.max(0, input.widthCm ?? 0);
-  const h = Math.max(0, input.heightCm ?? 0);
+  const l = finiteNonNegative(input.lengthCm);
+  const w = finiteNonNegative(input.widthCm);
+  const h = finiteNonNegative(input.heightCm);
 
   const volumetricEnabled = input.useVolumetric !== false;
   const volumetricWeightKg =
@@ -357,21 +364,41 @@ export interface ContactValidationResult {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/**
+ * Upper bounds for the contact form. The inputs enforce them with
+ * `maxLength`; validation repeats the check so the WhatsApp hand-off URL
+ * stays a sensible length whatever reaches it.
+ */
+export const CONTACT_LIMITS = {
+  name: 80,
+  email: 254,
+  phone: 20,
+  message: 1000,
+} as const;
+
 export function validateContactForm(
   values: ContactFormValues,
 ): ContactValidationResult {
   const errors: ContactFormErrors = {};
 
-  if (values.name.trim().length < 2) {
+  const name = values.name.trim();
+  if (name.length < 2) {
     errors.name = 'Please enter your full name (at least 2 characters).';
+  } else if (name.length > CONTACT_LIMITS.name) {
+    errors.name = `Please keep your name under ${CONTACT_LIMITS.name} characters.`;
   }
 
-  if (!EMAIL_PATTERN.test(values.email.trim())) {
+  const email = values.email.trim();
+  if (email.length > CONTACT_LIMITS.email || !EMAIL_PATTERN.test(email)) {
     errors.email = 'Please enter a valid email address.';
   }
 
   const digits = values.phone.replace(/\D/g, '');
-  if (digits.length < 8 || digits.length > 15) {
+  if (
+    digits.length < 8 ||
+    digits.length > 15 ||
+    values.phone.trim().length > CONTACT_LIMITS.phone
+  ) {
     errors.phone = 'Please enter a valid phone or WhatsApp number.';
   }
 
@@ -381,9 +408,12 @@ export function validateContactForm(
       'AWB / Tracking numbers should be 6–18 letters or digits (e.g. ASE2026DEL).';
   }
 
-  if (values.message.trim().length < 10) {
+  const message = values.message.trim();
+  if (message.length < 10) {
     errors.message =
       'Please share a short shipment summary (at least 10 characters).';
+  } else if (message.length > CONTACT_LIMITS.message) {
+    errors.message = `Please keep the summary under ${CONTACT_LIMITS.message} characters.`;
   }
 
   return {
