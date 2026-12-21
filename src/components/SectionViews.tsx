@@ -149,7 +149,11 @@ export function AboutView({
           ].map((stat) => (
             <SpotlightCard key={stat.label} className="p-6">
               <span className="block font-display text-3xl sm:text-4xl font-bold text-white">
-                <CountUp to={stat.num} suffix={stat.suffix} formatLocale={false} />
+                <CountUp
+                  to={stat.num}
+                  suffix={stat.suffix}
+                  formatLocale={false}
+                />
               </span>
               <span className="mt-1.5 block text-xs sm:text-sm text-white/55">
                 {stat.label}

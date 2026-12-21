@@ -11,7 +11,8 @@ export const FAQS: readonly FaqItem[] = [
     id: 'customs-clearance',
     index: '01',
     category: 'International Customs',
-    question: 'How does AS Express handle international customs clearance and documentation?',
+    question:
+      'How does AS Express handle international customs clearance and documentation?',
     answer:
       'Our New Delhi export desk reviews your commercial invoice, packing list, KYC, and HS codes prior to uplift. We coordinate directly with partner customs brokers across all 12+ international corridors so shipments clear smoothly without avoidable holds.',
   },
@@ -27,7 +28,8 @@ export const FAQS: readonly FaqItem[] = [
     id: 'medical-fragile',
     index: '03',
     category: 'Specialized Handling',
-    question: 'Can you transport temperature-sensitive medical supplies or fragile instrumentation?',
+    question:
+      'Can you transport temperature-sensitive medical supplies or fragile instrumentation?',
     answer:
       'Yes. Our Specialized Services desk handles pharmaceutical parcels, clinical documentation, and fragile high-value equipment using shock-absorbing multi-wall packaging, tamper-evident seals, and priority chain-of-custody routing.',
   },
@@ -35,7 +37,8 @@ export const FAQS: readonly FaqItem[] = [
     id: 'b2b-cod-accounts',
     index: '04',
     category: 'Commercial Accounts',
-    question: 'Do you offer B2B corporate billing, bulk discounts, and COD for e-commerce brands?',
+    question:
+      'Do you offer B2B corporate billing, bulk discounts, and COD for e-commerce brands?',
     answer:
       'Yes. Businesses shipping recurring domestic or international volumes can open a dedicated AS Express commercial account with consolidated invoicing, multi-carrier routing across Blue Dart, Spoton, Trackon, and Shree Maruti, plus scheduled COD remittance.',
   },

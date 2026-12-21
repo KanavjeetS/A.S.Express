@@ -20,12 +20,7 @@ import {
   filterRatesByRegion,
   type RegionFilter,
 } from '@/src/utils/logisticsLogic';
-import {
-  BlurText,
-  CountUp,
-  DecryptedText,
-  SpecularButton,
-} from './reactbits';
+import { BlurText, CountUp, DecryptedText, SpecularButton } from './reactbits';
 import { playSnap, playTick } from '@/src/utils/soundEngine';
 import { observeVisibility } from '@/src/utils/observeVisibility';
 import type {
@@ -61,15 +56,22 @@ function supportsGlobeWorker(): boolean {
   return (
     typeof Worker !== 'undefined' &&
     typeof OffscreenCanvas !== 'undefined' &&
-    typeof (HTMLCanvasElement.prototype as { transferControlToOffscreen?: unknown })
-      .transferControlToOffscreen === 'function'
+    typeof (
+      HTMLCanvasElement.prototype as { transferControlToOffscreen?: unknown }
+    ).transferControlToOffscreen === 'function'
   );
 }
 
-function createGlobeWorker(canvas: HTMLCanvasElement, reduced: boolean): WorkerEntry {
-  const worker = new Worker(new URL('./globe/globe.worker.ts', import.meta.url), {
-    type: 'module',
-  });
+function createGlobeWorker(
+  canvas: HTMLCanvasElement,
+  reduced: boolean,
+): WorkerEntry {
+  const worker = new Worker(
+    new URL('./globe/globe.worker.ts', import.meta.url),
+    {
+      type: 'module',
+    },
+  );
   const entry: WorkerEntry = { worker, timer: 0, onHud: null };
   worker.onmessage = (event: MessageEvent<GlobeWorkerHud>) => {
     const msg = event.data;
@@ -338,14 +340,20 @@ export default function WorldTradeMap({
             {/* Corner Telemetry Overlays */}
             <div className="pointer-events-none absolute top-4 left-4 right-4 z-10 flex items-center justify-between font-mono-tabular text-[10px] uppercase tracking-[0.14em] text-white/45">
               <span className="inline-flex items-center gap-2">
-                <Crosshair className="w-3 h-3 text-[#FF4F00]" aria-hidden="true" />
+                <Crosshair
+                  className="w-3 h-3 text-[#FF4F00]"
+                  aria-hidden="true"
+                />
                 <span>50M TOPOGRAPHIC · ORTHOGRAPHIC 3D</span>
               </span>
               <span ref={hudRef}>CENTER 26.8°N 68.4°E</span>
             </div>
 
             {/* Interactive Canvas */}
-            <div ref={canvasWrapRef} className="w-full h-[420px] sm:h-[540px] lg:h-[600px]">
+            <div
+              ref={canvasWrapRef}
+              className="w-full h-[420px] sm:h-[540px] lg:h-[600px]"
+            >
               <canvas
                 ref={canvasRef}
                 onPointerDown={handlePointerDown}
@@ -373,7 +381,9 @@ export default function WorldTradeMap({
                   </span>
                 )}
               </div>
-              <span className="text-white/40">DRAG GLOBE TO ORBIT · CLICK LANE TO FOCUS</span>
+              <span className="text-white/40">
+                DRAG GLOBE TO ORBIT · CLICK LANE TO FOCUS
+              </span>
             </div>
           </div>
 
@@ -466,7 +476,9 @@ export default function WorldTradeMap({
                     </div>
                     <span
                       className={`font-mono-tabular text-xs shrink-0 ${
-                        isSelected ? 'text-[#FF4F00] font-semibold' : 'text-white/50'
+                        isSelected
+                          ? 'text-[#FF4F00] font-semibold'
+                          : 'text-white/50'
                       }`}
                     >
                       ₹{rate.ratePerKgInr}

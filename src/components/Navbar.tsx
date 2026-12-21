@@ -101,9 +101,7 @@ export default function Navbar({
                     : 'text-white/55 hover:text-white'
                 }`}
               >
-                <span className="text-[9px] text-[#FF4F00]/80">
-                  0{idx + 1}
-                </span>
+                <span className="text-[9px] text-[#FF4F00]/80">0{idx + 1}</span>
                 <span>{item.label}</span>
                 {isActive && (
                   <motion.span

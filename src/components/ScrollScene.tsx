@@ -123,7 +123,10 @@ function RoadSweepAct() {
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             if (!speedEl) return;
-            const velocity = Math.min(96, Math.round(Math.abs(self.getVelocity()) * 0.032));
+            const velocity = Math.min(
+              96,
+              Math.round(Math.abs(self.getVelocity()) * 0.032),
+            );
             const cruise = Math.round(Math.sin(self.progress * Math.PI) * 68);
             speedEl.textContent = `${Math.max(cruise, velocity)} km/h`;
           },
@@ -274,7 +277,8 @@ function HighwayCorridorAct() {
           truck,
           { y: 20 },
           {
-            y: () => Math.max(120, highway.offsetHeight - truck.offsetHeight - 16),
+            y: () =>
+              Math.max(120, highway.offsetHeight - truck.offsetHeight - 16),
             ease: 'none',
             scrollTrigger: {
               trigger: highway,
@@ -286,7 +290,9 @@ function HighwayCorridorAct() {
           },
         );
 
-        const items = gsap.utils.toArray<HTMLElement>('.corridor-milestone-item');
+        const items = gsap.utils.toArray<HTMLElement>(
+          '.corridor-milestone-item',
+        );
         items.forEach((item) => {
           gsap.fromTo(
             item,
@@ -473,7 +479,13 @@ function OceanSkyAct() {
       tl.fromTo(
         ship,
         { scale: 1.38, y: '10vh', opacity: 1 },
-        { scale: 0.52, y: '-4vh', opacity: 0.78, ease: 'power1.inOut', duration: 0.65 },
+        {
+          scale: 0.52,
+          y: '-4vh',
+          opacity: 0.78,
+          ease: 'power1.inOut',
+          duration: 0.65,
+        },
         0,
       );
 
@@ -491,7 +503,11 @@ function OceanSkyAct() {
         { opacity: 1, scale: 1, ease: 'power2.out', duration: 0.25 },
         0.12,
       );
-      tl.to(hud, { opacity: 0, scale: 1.04, ease: 'power1.in', duration: 0.2 }, 0.52);
+      tl.to(
+        hud,
+        { opacity: 0, scale: 1.04, ease: 'power1.in', duration: 0.2 },
+        0.52,
+      );
 
       // Phase 3 (0.45 -> 0.90): High-altitude cloud layer drifts inward/outward over the sea
       tl.fromTo(
@@ -602,7 +618,8 @@ function OceanSkyAct() {
               Single Control Desk
             </p>
             <p className="mt-1 text-xs text-white/60">
-              Direct invoice verification, HS classification &amp; zero surprise fees.
+              Direct invoice verification, HS classification &amp; zero surprise
+              fees.
             </p>
           </div>
         </div>

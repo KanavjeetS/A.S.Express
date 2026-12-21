@@ -209,7 +209,8 @@ export function lookupShipment(rawInput: string): AwbLookupResult {
       title: 'Customs Cleared',
       location: 'IGI Export Terminal, New Delhi',
       timestamp: 'Day 1 · 20:15 IST',
-      detail: 'Export documentation validated and released for international uplift.',
+      detail:
+        'Export documentation validated and released for international uplift.',
     },
     {
       id: 'transit',
@@ -224,7 +225,10 @@ export function lookupShipment(rawInput: string): AwbLookupResult {
       step: 5,
       title: 'Delivered',
       location: `${lane.hubCity}, ${lane.country}`,
-      timestamp: stageIndex === 4 ? 'Completed · POD Signed' : `Est. ${lane.transitDays}`,
+      timestamp:
+        stageIndex === 4
+          ? 'Completed · POD Signed'
+          : `Est. ${lane.transitDays}`,
       detail:
         stageIndex === 4
           ? 'Consignment delivered and signed by consignee.'
@@ -321,10 +325,7 @@ export function calculateQuote(input: QuoteInput): QuoteCalculation {
   };
 }
 
-export type InquiryType =
-  | 'Get a Quote'
-  | 'Track Shipment'
-  | 'B2B Partnership';
+export type InquiryType = 'Get a Quote' | 'Track Shipment' | 'B2B Partnership';
 
 export const INQUIRY_TYPES: readonly InquiryType[] = [
   'Get a Quote',

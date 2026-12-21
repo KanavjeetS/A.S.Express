@@ -119,10 +119,7 @@ function removeBorderBackground(
             const b = data[p + 2];
             const lum = (r * 299 + g * 587 + b * 114) / 1000;
             if (lum > lumCutoff - 26) {
-              const factor = Math.max(
-                0,
-                Math.min(1, (lumCutoff - lum) / 26),
-              );
+              const factor = Math.max(0, Math.min(1, (lumCutoff - lum) / 26));
               data[p + 3] = Math.round(data[p + 3] * factor);
             }
           }

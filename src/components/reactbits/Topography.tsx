@@ -92,7 +92,6 @@ export default function Topography({
         ctx.lineWidth = r % 4 === 1 ? 1.15 : 0.85;
         ctx.stroke();
       }
-
     };
 
     // Animate only while the section is on screen.

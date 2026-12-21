@@ -69,7 +69,9 @@ test('calculateQuote handles actual vs volumetric weight, mode, and WhatsApp URL
   assert.equal(actualQuote.billedBasis, 'actual');
   assert.equal(actualQuote.chargeableWeightKg, 4);
   assert.equal(actualQuote.estimatedTotalInr, 1620);
-  assert.ok(actualQuote.whatsappUrl.startsWith('https://wa.me/919821653029?text='));
+  assert.ok(
+    actualQuote.whatsappUrl.startsWith('https://wa.me/919821653029?text='),
+  );
   assert.ok(actualQuote.whatsappMessage.includes('Personal / Student Parcel'));
   assert.ok(actualQuote.whatsappMessage.includes('UAE'));
 
@@ -104,9 +106,18 @@ test('calculateQuote handles actual vs volumetric weight, mode, and WhatsApp URL
 test('filterRatesByRegion partitions all 12 international lanes accurately', () => {
   assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'All').length, 12);
   assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'Europe').length, 3);
-  assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'Asia-Pacific').length, 6);
-  assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'North America').length, 2);
-  assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'Middle East').length, 1);
+  assert.equal(
+    filterRatesByRegion(INTERNATIONAL_RATES, 'Asia-Pacific').length,
+    6,
+  );
+  assert.equal(
+    filterRatesByRegion(INTERNATIONAL_RATES, 'North America').length,
+    2,
+  );
+  assert.equal(
+    filterRatesByRegion(INTERNATIONAL_RATES, 'Middle East').length,
+    1,
+  );
 });
 
 test('validateContactForm rejects missing required inputs and bad AWB without silent bypass', () => {
@@ -134,7 +145,8 @@ test('validateContactForm accepts valid payload and builds pre-filled WhatsApp U
     phone: '+91 98110 44556',
     inquiryType: 'B2B Partnership' as const,
     awbNumber: 'ASE2026DEL',
-    message: 'Need recurring weekly air export pickups from Okhla to Dubai and London.',
+    message:
+      'Need recurring weekly air export pickups from Okhla to Dubai and London.',
   };
 
   const res = validateContactForm(payload);

@@ -26,7 +26,8 @@ export default function Footer({
           <div className="space-y-4">
             <BrandLogo variant="dark" />
             <p className="text-sm text-white/55 max-w-[28ch] leading-relaxed">
-              {COMPANY.tagline}. Operating from New Delhi since {COMPANY.founded}.
+              {COMPANY.tagline}. Operating from New Delhi since{' '}
+              {COMPANY.founded}.
             </p>
             <SpecularButton
               type="button"
@@ -99,7 +100,10 @@ export default function Footer({
                   onClick={() => playTick()}
                   className="inline-flex items-center gap-2 font-mono-tabular text-white/75 hover:text-[#FF4F00] transition-colors"
                 >
-                  <Phone className="w-3.5 h-3.5 text-[#FF4F00]" aria-hidden="true" />
+                  <Phone
+                    className="w-3.5 h-3.5 text-[#FF4F00]"
+                    aria-hidden="true"
+                  />
                   <span>{COMPANY.phone}</span>
                 </a>
               </li>
@@ -109,7 +113,10 @@ export default function Footer({
                   onClick={() => playTick()}
                   className="inline-flex items-center gap-2 font-mono-tabular text-white/75 hover:text-[#FF4F00] transition-colors"
                 >
-                  <Mail className="w-3.5 h-3.5 text-[#FF4F00]" aria-hidden="true" />
+                  <Mail
+                    className="w-3.5 h-3.5 text-[#FF4F00]"
+                    aria-hidden="true"
+                  />
                   <span>{COMPANY.email}</span>
                 </a>
               </li>

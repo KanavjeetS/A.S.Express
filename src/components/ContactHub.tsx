@@ -136,7 +136,10 @@ export default function ContactHub() {
                     className="group flex items-start gap-3.5"
                   >
                     <span className="w-10 h-10 rounded-[4px] bg-white/[0.04] border border-white/12 group-hover:border-[#FF4F00] flex items-center justify-center shrink-0 transition-colors">
-                      <MapPin className="w-4 h-4 text-[#FF4F00]" aria-hidden="true" />
+                      <MapPin
+                        className="w-4 h-4 text-[#FF4F00]"
+                        aria-hidden="true"
+                      />
                     </span>
                     <div>
                       <span className="block font-mono-tabular text-[10px] uppercase tracking-wider text-white/45">
@@ -156,7 +159,10 @@ export default function ContactHub() {
                     className="group flex items-start gap-3.5"
                   >
                     <span className="w-10 h-10 rounded-[4px] bg-white/[0.04] border border-white/12 group-hover:border-[#FF4F00] flex items-center justify-center shrink-0 transition-colors">
-                      <Phone className="w-4 h-4 text-[#FF4F00]" aria-hidden="true" />
+                      <Phone
+                        className="w-4 h-4 text-[#FF4F00]"
+                        aria-hidden="true"
+                      />
                     </span>
                     <div>
                       <span className="block font-mono-tabular text-[10px] uppercase tracking-wider text-white/45">
@@ -176,7 +182,10 @@ export default function ContactHub() {
                     className="group flex items-start gap-3.5"
                   >
                     <span className="w-10 h-10 rounded-[4px] bg-white/[0.04] border border-white/12 group-hover:border-[#FF4F00] flex items-center justify-center shrink-0 transition-colors">
-                      <Mail className="w-4 h-4 text-[#FF4F00]" aria-hidden="true" />
+                      <Mail
+                        className="w-4 h-4 text-[#FF4F00]"
+                        aria-hidden="true"
+                      />
                     </span>
                     <div>
                       <span className="block font-mono-tabular text-[10px] uppercase tracking-wider text-white/45">
@@ -202,7 +211,10 @@ export default function ContactHub() {
                 className="block"
               >
                 <SpecularButton variant="glass" className="w-full py-3 text-xs">
-                  <MessageCircle className="w-4 h-4 text-[#FF4F00]" aria-hidden="true" />
+                  <MessageCircle
+                    className="w-4 h-4 text-[#FF4F00]"
+                    aria-hidden="true"
+                  />
                   <span>Chat Directly on WhatsApp</span>
                 </SpecularButton>
               </a>
@@ -345,7 +357,11 @@ export default function ContactHub() {
                 <span className="font-mono-tabular text-[11px] text-white/45">
                   {COMPANY.operatingHours}
                 </span>
-                <SpecularButton type="submit" variant="primary" className="px-7 py-3">
+                <SpecularButton
+                  type="submit"
+                  variant="primary"
+                  className="px-7 py-3"
+                >
                   <span>Send Request</span>
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
                 </SpecularButton>

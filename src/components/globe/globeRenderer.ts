@@ -145,7 +145,10 @@ export class GlobeRenderer {
           this.manualOverride = false;
           const coord = HUB_COORDS[msg.activeId];
           if (coord) {
-            this.targetRot = getTargetRotationForCorridor([coord.lon, coord.lat]);
+            this.targetRot = getTargetRotationForCorridor([
+              coord.lon,
+              coord.lat,
+            ]);
           }
         }
         break;

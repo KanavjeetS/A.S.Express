@@ -9,10 +9,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { INTERNATIONAL_RATES } from '@/src/data/rates';
-import {
-  calculateQuote,
-  type ShipmentMode,
-} from '@/src/utils/logisticsLogic';
+import { calculateQuote, type ShipmentMode } from '@/src/utils/logisticsLogic';
 import {
   BlurText,
   CountUp,
@@ -127,7 +124,8 @@ export default function RatesCalculator({
                         value={rate.id}
                         className="bg-[#0D1017] text-white"
                       >
-                        {rate.country} ({rate.hubCity}) — ₹{rate.ratePerKgInr}/kg
+                        {rate.country} ({rate.hubCity}) — ₹{rate.ratePerKgInr}
+                        /kg
                       </option>
                     ))}
                   </select>
@@ -171,7 +169,10 @@ export default function RatesCalculator({
                     htmlFor="calc-weight"
                     className="font-mono-tabular text-[11px] uppercase tracking-wider text-white/55 flex items-center gap-1.5"
                   >
-                    <Scale className="w-3.5 h-3.5 text-[#FF4F00]" aria-hidden="true" />
+                    <Scale
+                      className="w-3.5 h-3.5 text-[#FF4F00]"
+                      aria-hidden="true"
+                    />
                     <span>Parcel Weight</span>
                   </label>
                   <span className="font-mono-tabular text-base font-bold text-white">
@@ -227,9 +228,21 @@ export default function RatesCalculator({
                     >
                       <div className="mt-4 grid grid-cols-3 gap-3 pt-4 border-t border-white/10">
                         {[
-                          { label: 'Length (cm)', val: lengthCm, set: setLengthCm },
-                          { label: 'Width (cm)', val: widthCm, set: setWidthCm },
-                          { label: 'Height (cm)', val: heightCm, set: setHeightCm },
+                          {
+                            label: 'Length (cm)',
+                            val: lengthCm,
+                            set: setLengthCm,
+                          },
+                          {
+                            label: 'Width (cm)',
+                            val: widthCm,
+                            set: setWidthCm,
+                          },
+                          {
+                            label: 'Height (cm)',
+                            val: heightCm,
+                            set: setHeightCm,
+                          },
                         ].map((dim) => (
                           <div key={dim.label}>
                             <label className="block font-mono-tabular text-[10px] text-white/50 mb-1">
@@ -336,7 +349,8 @@ export default function RatesCalculator({
                   ₹<CountUp to={quote.estimatedTotalInr} durationMs={400} />
                 </p>
                 <p className="mt-2 font-mono-tabular text-xs text-white/55">
-                  New Delhi (DEL) → {quote.corridor.country} ({quote.corridor.hubCity})
+                  New Delhi (DEL) → {quote.corridor.country} (
+                  {quote.corridor.hubCity})
                 </p>
               </div>
 
@@ -380,7 +394,8 @@ export default function RatesCalculator({
                 </SpecularButton>
               </a>
               <p className="mt-2.5 text-center font-mono-tabular text-[10px] text-white/45">
-                Direct pickup from Delhi NCR · GST &amp; customs verified before uplift
+                Direct pickup from Delhi NCR · GST &amp; customs verified before
+                uplift
               </p>
             </div>
           </SpotlightCard>
