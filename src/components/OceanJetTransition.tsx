@@ -150,7 +150,8 @@ export default function OceanJetTransition() {
             &ldquo;{activeTestimonial.quote}&rdquo;
           </p>
           <p className="mt-4 font-mono-tabular text-xs text-[#FF4F00]">
-            {activeTestimonial.name} · {activeTestimonial.company} ({activeTestimonial.corridor})
+            {activeTestimonial.name} · {activeTestimonial.company} (
+            {activeTestimonial.corridor})
           </p>
           <div className="mt-4 flex items-center justify-center gap-2">
             {TESTIMONIALS.map((t, i) => (

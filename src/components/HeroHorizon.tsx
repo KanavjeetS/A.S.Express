@@ -124,7 +124,11 @@ export default function HeroHorizon({
           <motion.span
             initial={{ opacity: 0, y: 20, filter: 'blur(14px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.75, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            transition={{
+              duration: 0.75,
+              delay: 0.22,
+              ease: [0.16, 1, 0.3, 1],
+            }}
             className="block mt-1"
           >
             <ShinyText className="bg-[linear-gradient(110deg,#FF4F00_25%,#FFB088_50%,#FF4F00_75%)]">
@@ -211,7 +215,10 @@ export default function HeroHorizon({
                 role="alert"
                 className="inline-flex items-center gap-1.5 text-[#F87171] font-medium"
               >
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <AlertCircle
+                  className="w-3.5 h-3.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <span>{errorMessage}</span>
               </p>
             ) : (

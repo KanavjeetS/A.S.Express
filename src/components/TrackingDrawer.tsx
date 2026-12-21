@@ -126,7 +126,8 @@ export default function TrackingDrawer({
                   Chargeable Weight / ETA
                 </span>
                 <span className="font-mono-tabular font-medium text-[#0A0B0E] mt-0.5 block">
-                  {shipment.weightKg.toFixed(1)} kg · {shipment.estimatedDelivery}
+                  {shipment.weightKg.toFixed(1)} kg ·{' '}
+                  {shipment.estimatedDelivery}
                 </span>
               </div>
             </div>
@@ -205,7 +206,9 @@ export default function TrackingDrawer({
                           </span>
                           <span
                             className={`font-mono-tabular text-[11px] inline-flex items-center gap-1 ${
-                              isCurrent ? 'text-[#FF4F00] font-semibold' : 'text-[#6B7280]'
+                              isCurrent
+                                ? 'text-[#FF4F00] font-semibold'
+                                : 'text-[#6B7280]'
                             }`}
                           >
                             <Clock className="w-3 h-3" aria-hidden="true" />
@@ -213,7 +216,10 @@ export default function TrackingDrawer({
                           </span>
                         </div>
                         <p className="mt-1 text-xs font-medium text-[#0A0B0E]/80 inline-flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-[#FF4F00] shrink-0" aria-hidden="true" />
+                          <MapPin
+                            className="w-3 h-3 text-[#FF4F00] shrink-0"
+                            aria-hidden="true"
+                          />
                           <span>{milestone.location}</span>
                         </p>
                         <p className="mt-1.5 text-xs leading-relaxed text-[#6B7280]">
@@ -229,7 +235,10 @@ export default function TrackingDrawer({
             {/* Footer Action */}
             <div className="px-6 py-4 bg-white border-t border-[#0A0B0E]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs text-[#6B7280]">
-                <Package className="w-4 h-4 text-[#FF4F00] shrink-0" aria-hidden="true" />
+                <Package
+                  className="w-4 h-4 text-[#FF4F00] shrink-0"
+                  aria-hidden="true"
+                />
                 <span>Need customs or POD copy for {shipment.awb}?</span>
               </div>
               <a

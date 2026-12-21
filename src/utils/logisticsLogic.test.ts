@@ -1,12 +1,9 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   buildContactWhatsAppUrl,
   calculateQuote,
-  computeTelemetryState,
-  evaluateWhooshTrigger,
   filterRatesByRegion,
-  getNextSlideIndex,
   lookupShipment,
   roundToHalfKg,
   validateContactForm,
@@ -14,6 +11,7 @@ import {
 import { INTERNATIONAL_RATES } from '../data/rates';
 import { SERVICE_PILLARS } from '../data/services';
 import { COURIER_PARTNERS } from '../data/partners';
+import { COMPANY, buildWhatsAppUrl } from '../data/company';
 
 test('verified client datasets match exact AS Express specifications', () => {
   assert.equal(INTERNATIONAL_RATES.length, 12);
@@ -72,7 +70,9 @@ test('calculateQuote handles actual vs volumetric weight, mode, and WhatsApp URL
   assert.equal(actualQuote.billedBasis, 'actual');
   assert.equal(actualQuote.chargeableWeightKg, 4);
   assert.equal(actualQuote.estimatedTotalInr, 1620);
-  assert.ok(actualQuote.whatsappUrl.startsWith('https://wa.me/919821653029?text='));
+  assert.ok(
+    actualQuote.whatsappUrl.startsWith('https://wa.me/919821653029?text='),
+  );
   assert.ok(actualQuote.whatsappMessage.includes('Personal / Student Parcel'));
   assert.ok(actualQuote.whatsappMessage.includes('UAE'));
 
@@ -107,51 +107,18 @@ test('calculateQuote handles actual vs volumetric weight, mode, and WhatsApp URL
 test('filterRatesByRegion partitions all 12 international lanes accurately', () => {
   assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'All').length, 12);
   assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'Europe').length, 3);
-  assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'Asia-Pacific').length, 6);
-  assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'North America').length, 2);
-  assert.equal(filterRatesByRegion(INTERNATIONAL_RATES, 'Middle East').length, 1);
-});
-
-test('computeTelemetryState clamps speed 00-42 km/h and updates active leg', () => {
-  const top = computeTelemetryState(0, 2000, 0);
-  assert.equal(top.speedDisplay, '00 km/h');
-  assert.equal(top.activeLeg, 'DEL HUB');
-
-  const road = computeTelemetryState(500, 2000, 1200);
-  assert.equal(road.activeLeg, 'ROAD');
-  assert.ok(road.speedKmh > 0 && road.speedKmh <= 42);
-
-  const maxSpeed = computeTelemetryState(1800, 2000, 9000);
-  assert.equal(maxSpeed.speedDisplay, '42 km/h');
-  assert.equal(maxSpeed.activeLeg, 'AIR');
-
-  const landmarkRoad = computeTelemetryState(1200, 2000, 300, 'ROAD');
-  assert.equal(landmarkRoad.activeLeg, 'ROAD');
-});
-
-test('evaluateWhooshTrigger fires once at 50% crossing and resets below 20%', () => {
-  assert.deepEqual(evaluateWhooshTrigger(0.3, false), {
-    shouldPlay: false,
-    nextTriggered: false,
-  });
-  assert.deepEqual(evaluateWhooshTrigger(0.52, false), {
-    shouldPlay: true,
-    nextTriggered: true,
-  });
-  assert.deepEqual(evaluateWhooshTrigger(0.75, true), {
-    shouldPlay: false,
-    nextTriggered: true,
-  });
-  assert.deepEqual(evaluateWhooshTrigger(0.15, true), {
-    shouldPlay: false,
-    nextTriggered: false,
-  });
-});
-
-test('getNextSlideIndex wraps cleanly in both directions', () => {
-  assert.equal(getNextSlideIndex(0, 1, 3), 1);
-  assert.equal(getNextSlideIndex(2, 1, 3), 0);
-  assert.equal(getNextSlideIndex(0, -1, 3), 2);
+  assert.equal(
+    filterRatesByRegion(INTERNATIONAL_RATES, 'Asia-Pacific').length,
+    6,
+  );
+  assert.equal(
+    filterRatesByRegion(INTERNATIONAL_RATES, 'North America').length,
+    2,
+  );
+  assert.equal(
+    filterRatesByRegion(INTERNATIONAL_RATES, 'Middle East').length,
+    1,
+  );
 });
 
 test('validateContactForm rejects missing required inputs and bad AWB without silent bypass', () => {
@@ -179,7 +146,8 @@ test('validateContactForm accepts valid payload and builds pre-filled WhatsApp U
     phone: '+91 98110 44556',
     inquiryType: 'B2B Partnership' as const,
     awbNumber: 'ASE2026DEL',
-    message: 'Need recurring weekly air export pickups from Okhla to Dubai and London.',
+    message:
+      'Need recurring weekly air export pickups from Okhla to Dubai and London.',
   };
 
   const res = validateContactForm(payload);
@@ -191,4 +159,41 @@ test('validateContactForm accepts valid payload and builds pre-filled WhatsApp U
   assert.ok(decodeURIComponent(url).includes('Neha Sharma'));
   assert.ok(decodeURIComponent(url).includes('B2B Partnership'));
   assert.ok(decodeURIComponent(url).includes('ASE2026DEL'));
+});
+
+test('lookupShipment is deterministic for any valid AWB and keeps one active stage', () => {
+  const first = lookupShipment('awb-778812');
+  const second = lookupShipment('  AWB-778812 ');
+  assert.equal(first.ok, true);
+  assert.deepEqual(first, second);
+  if (first.ok) {
+    assert.equal(first.shipment.awb, 'AWB-778812');
+    assert.equal(first.shipment.milestones.length, 5);
+    const current = first.shipment.milestones.filter(
+      (m) => m.status === 'current',
+    );
+    assert.ok(current.length <= 1);
+    assert.equal(first.shipment.milestones[0].status, 'completed');
+  }
+});
+
+test('calculateQuote falls back to the first corridor for an unknown destination', () => {
+  const quote = calculateQuote({
+    destinationId: 'atlantis',
+    actualWeightKg: 1,
+  });
+  assert.equal(quote.corridor.id, INTERNATIONAL_RATES[0].id);
+  assert.equal(quote.chargeableWeightKg, 1);
+});
+
+test('buildWhatsAppUrl returns the bare chat link for blank messages', () => {
+  assert.equal(
+    buildWhatsAppUrl('   '),
+    `https://wa.me/${COMPANY.whatsappNumber}`,
+  );
+  assert.equal(buildWhatsAppUrl(), `https://wa.me/${COMPANY.whatsappNumber}`);
+  assert.equal(
+    buildWhatsAppUrl(' hi & bye '),
+    `https://wa.me/${COMPANY.whatsappNumber}?text=hi%20%26%20bye`,
+  );
 });

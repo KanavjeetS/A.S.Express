@@ -10,10 +10,7 @@ import {
   ShieldAlert,
   Truck,
 } from 'lucide-react';
-import {
-  SERVICE_PILLARS,
-  type ServiceIconKey,
-} from '@/src/data/services';
+import { SERVICE_PILLARS, type ServiceIconKey } from '@/src/data/services';
 import {
   BlurText,
   DecryptedText,
@@ -179,7 +176,10 @@ export default function ServicesTrack({ onOpenQuote }: ServicesTrackProps) {
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] bg-white/[0.05] hover:bg-[#FF4F00] border border-white/15 hover:border-[#FF4F00] font-mono-tabular text-[11px] uppercase tracking-wider font-semibold text-white transition-all cursor-pointer"
                       >
                         <span>Book / Quote</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ArrowUpRight
+                          className="w-3.5 h-3.5"
+                          aria-hidden="true"
+                        />
                       </button>
                     </div>
                   </SpotlightCard>

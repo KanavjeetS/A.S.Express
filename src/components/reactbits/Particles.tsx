@@ -150,7 +150,6 @@ export default function Particles({
           }
         }
       }
-
     };
 
     // Animate only while the hero is on screen (no work when scrolled away).

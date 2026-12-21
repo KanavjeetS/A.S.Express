@@ -127,8 +127,8 @@ export default function QuoteModal({
                 >
                   {INTERNATIONAL_RATES.map((lane) => (
                     <option key={lane.id} value={lane.id}>
-                      {lane.country} ({lane.hubCity}) — ₹{lane.ratePerKgInr}/kg* ·{' '}
-                      {lane.transitDays}
+                      {lane.country} ({lane.hubCity}) — ₹{lane.ratePerKgInr}/kg*
+                      · {lane.transitDays}
                     </option>
                   ))}
                 </select>
@@ -175,7 +175,10 @@ export default function QuoteModal({
                       htmlFor="quote-weight-slider"
                       className="text-xs font-display font-bold uppercase tracking-[0.08em] text-[#0A0B0E] inline-flex items-center gap-1.5"
                     >
-                      <Scale className="w-3.5 h-3.5 text-[#FF4F00]" aria-hidden="true" />
+                      <Scale
+                        className="w-3.5 h-3.5 text-[#FF4F00]"
+                        aria-hidden="true"
+                      />
                       <span>Actual Weight</span>
                     </label>
                     <span className="font-mono-tabular text-sm font-semibold text-[#0A0B0E]">
@@ -204,7 +207,10 @@ export default function QuoteModal({
 
                 <div className="p-4 bg-white border border-[#0A0B0E]/12">
                   <p className="text-xs font-display font-bold uppercase tracking-[0.08em] text-[#0A0B0E] inline-flex items-center gap-1.5 mb-2">
-                    <Calculator className="w-3.5 h-3.5 text-[#FF4F00]" aria-hidden="true" />
+                    <Calculator
+                      className="w-3.5 h-3.5 text-[#FF4F00]"
+                      aria-hidden="true"
+                    />
                     <span>Box Dimensions (cm, optional)</span>
                   </p>
                   <div className="grid grid-cols-3 gap-2">
@@ -266,7 +272,10 @@ export default function QuoteModal({
                   <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-white/60">
                     Estimated Air Freight ({quote.corridor.country} ·{' '}
                     {quote.chargeableWeightKg} kg{' '}
-                    {quote.billedBasis === 'volumetric' ? 'volumetric' : 'actual'})
+                    {quote.billedBasis === 'volumetric'
+                      ? 'volumetric'
+                      : 'actual'}
+                    )
                   </p>
                   <p
                     data-testid="quote-estimated-total"
@@ -294,7 +303,9 @@ export default function QuoteModal({
               </div>
 
               <p className="text-[11px] text-[#6B7280] leading-relaxed">
-                *Indicative base tariff per kg from New Delhi hub. Final quote confirms fuel surcharge, GST, and destination customs requirements.
+                *Indicative base tariff per kg from New Delhi hub. Final quote
+                confirms fuel surcharge, GST, and destination customs
+                requirements.
               </p>
             </div>
           </motion.div>
