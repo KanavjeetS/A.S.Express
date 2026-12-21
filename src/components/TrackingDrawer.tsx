@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -14,6 +14,7 @@ import {
 import type { ShipmentRecord } from '@/src/utils/logisticsLogic';
 import { buildWhatsAppUrl } from '@/src/data/company';
 import { playSnap, playTick } from '@/src/utils/soundEngine';
+import { useDialogFocus } from '@/src/utils/useDialogFocus';
 
 interface TrackingDrawerProps {
   shipment: ShipmentRecord | null;
@@ -24,6 +25,9 @@ export default function TrackingDrawer({
   shipment,
   onClose,
 }: TrackingDrawerProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(shipment !== null, dialogRef);
+
   useEffect(() => {
     if (!shipment) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -41,6 +45,7 @@ export default function TrackingDrawer({
       {shipment && (
         <div
           className="fixed inset-0 z-[70] flex justify-end"
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="tracking-drawer-title"

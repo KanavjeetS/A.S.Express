@@ -1,30 +1,32 @@
 import type { Metadata } from 'next';
-import {
-  Space_Grotesk,
-  Plus_Jakarta_Sans,
-  JetBrains_Mono,
-} from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['600', '700'],
+// Self-hosted copies of the Google Fonts files (latin subset, variable
+// weight; licences in app/fonts/OFL-*.txt), so the build no longer fetches
+// fonts.googleapis.com and can't fail when that request does.
+const spaceGrotesk = localFont({
+  src: './fonts/SpaceGrotesk-latin.woff2',
+  weight: '600 700',
   variable: '--font-space-grotesk',
   display: 'swap',
+  adjustFontFallback: 'Arial',
 });
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+const plusJakartaSans = localFont({
+  src: './fonts/PlusJakartaSans-latin.woff2',
+  weight: '400 600',
   variable: '--font-plus-jakarta',
   display: 'swap',
+  adjustFontFallback: 'Arial',
 });
 
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
+const jetBrainsMono = localFont({
+  src: './fonts/JetBrainsMono-latin.woff2',
+  weight: '400 500',
   variable: '--font-jetbrains-mono',
   display: 'swap',
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {

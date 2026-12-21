@@ -142,6 +142,7 @@ export default function RatesCalculator({
                         <button
                           key={mode}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => {
                             playTick();
                             setShipmentMode(mode);
@@ -186,6 +187,7 @@ export default function RatesCalculator({
                   max={50}
                   step={0.5}
                   value={weightKg}
+                  aria-valuetext={`${weightKg.toFixed(1)} kg`}
                   onChange={(e) => setWeightKg(Number(e.target.value))}
                   className="w-full h-2 rounded-full bg-white/10 cursor-pointer"
                 />
@@ -229,27 +231,35 @@ export default function RatesCalculator({
                       <div className="mt-4 grid grid-cols-3 gap-3 pt-4 border-t border-white/10">
                         {[
                           {
+                            id: 'calc-dim-length',
                             label: 'Length (cm)',
                             val: lengthCm,
                             set: setLengthCm,
                           },
                           {
+                            id: 'calc-dim-width',
                             label: 'Width (cm)',
                             val: widthCm,
                             set: setWidthCm,
                           },
                           {
+                            id: 'calc-dim-height',
                             label: 'Height (cm)',
                             val: heightCm,
                             set: setHeightCm,
                           },
                         ].map((dim) => (
-                          <div key={dim.label}>
-                            <label className="block font-mono-tabular text-[10px] text-white/50 mb-1">
+                          <div key={dim.id}>
+                            <label
+                              htmlFor={dim.id}
+                              className="block font-mono-tabular text-[10px] text-white/50 mb-1"
+                            >
                               {dim.label}
                             </label>
                             <input
+                              id={dim.id}
                               type="number"
+                              inputMode="decimal"
                               min={1}
                               max={300}
                               value={dim.val}

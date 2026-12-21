@@ -174,6 +174,8 @@ export default function HeroHorizon({
                 name="awb"
                 type="text"
                 autoComplete="off"
+                aria-invalid={errorMessage ? true : undefined}
+                aria-describedby={errorMessage ? 'hero-awb-error' : undefined}
                 value={awbInput}
                 onChange={(e) => {
                   setAwbInput(e.target.value);
@@ -212,6 +214,7 @@ export default function HeroHorizon({
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 text-xs">
             {errorMessage ? (
               <p
+                id="hero-awb-error"
                 role="alert"
                 className="inline-flex items-center gap-1.5 text-[#F87171] font-medium"
               >
