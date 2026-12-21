@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   buildContactWhatsAppUrl,
@@ -11,6 +11,7 @@ import {
 import { INTERNATIONAL_RATES } from '../data/rates';
 import { SERVICE_PILLARS } from '../data/services';
 import { COURIER_PARTNERS } from '../data/partners';
+import { COMPANY, buildWhatsAppUrl } from '../data/company';
 
 test('verified client datasets match exact AS Express specifications', () => {
   assert.equal(INTERNATIONAL_RATES.length, 12);
@@ -158,4 +159,41 @@ test('validateContactForm accepts valid payload and builds pre-filled WhatsApp U
   assert.ok(decodeURIComponent(url).includes('Neha Sharma'));
   assert.ok(decodeURIComponent(url).includes('B2B Partnership'));
   assert.ok(decodeURIComponent(url).includes('ASE2026DEL'));
+});
+
+test('lookupShipment is deterministic for any valid AWB and keeps one active stage', () => {
+  const first = lookupShipment('awb-778812');
+  const second = lookupShipment('  AWB-778812 ');
+  assert.equal(first.ok, true);
+  assert.deepEqual(first, second);
+  if (first.ok) {
+    assert.equal(first.shipment.awb, 'AWB-778812');
+    assert.equal(first.shipment.milestones.length, 5);
+    const current = first.shipment.milestones.filter(
+      (m) => m.status === 'current',
+    );
+    assert.ok(current.length <= 1);
+    assert.equal(first.shipment.milestones[0].status, 'completed');
+  }
+});
+
+test('calculateQuote falls back to the first corridor for an unknown destination', () => {
+  const quote = calculateQuote({
+    destinationId: 'atlantis',
+    actualWeightKg: 1,
+  });
+  assert.equal(quote.corridor.id, INTERNATIONAL_RATES[0].id);
+  assert.equal(quote.chargeableWeightKg, 1);
+});
+
+test('buildWhatsAppUrl returns the bare chat link for blank messages', () => {
+  assert.equal(
+    buildWhatsAppUrl('   '),
+    `https://wa.me/${COMPANY.whatsappNumber}`,
+  );
+  assert.equal(buildWhatsAppUrl(), `https://wa.me/${COMPANY.whatsappNumber}`);
+  assert.equal(
+    buildWhatsAppUrl(' hi & bye '),
+    `https://wa.me/${COMPANY.whatsappNumber}?text=hi%20%26%20bye`,
+  );
 });
